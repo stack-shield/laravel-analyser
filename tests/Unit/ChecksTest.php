@@ -332,3 +332,15 @@ it('does not grade an advisory inside the grace period', function () {
 
     expect($bySymbol)->toBe(['acme/old' => false, 'acme/new' => true]);
 });
+
+it('still finds sinks in files that pass the text filter, and skips the rest unparsed', function () {
+    $ctx = tempApp([
+        'app/Tainted.php' => '<?php class Tainted { public function a($q) { $q->whereRaw("id = ".$_GET["id"]); system($_REQUEST["c"]); } }',
+        'app/Clean.php' => '<?php class Clean { public function a($q) { $q->where("id", 1); } }',
+        'app/Broken.php' => '<?php class Broken { this does not parse',
+    ]);
+
+    expect(iterator_to_array((new \StackShield\Analyser\Checks\Code\RawSqlCheck)->run($ctx), false))->toHaveCount(1)
+        ->and(iterator_to_array((new \StackShield\Analyser\Checks\Code\DangerousSinksCheck)->run($ctx), false))->toHaveCount(1)
+        ->and($ctx->unparseableFiles())->toBeEmpty();
+});

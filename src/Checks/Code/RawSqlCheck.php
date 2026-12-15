@@ -51,6 +51,13 @@ class RawSqlCheck implements Check
         $nodeFinder = new NodeFinder;
 
         foreach ($ctx->phpFiles('app') as $file) {
+            // Parsing is the slow part. A finding needs both a raw method and a
+            // tainted argument, so skip files whose text lacks either.
+            $source = $ctx->fileContents($file) ?? '';
+            if (! preg_match('/raw/i', $source) || ! preg_match('/request|_GET|_POST/i', $source)) {
+                continue;
+            }
+
             $stmts = $ctx->ast($file);
             if (empty($stmts)) {
                 continue;

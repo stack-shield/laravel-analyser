@@ -8,7 +8,7 @@ use StackShield\Analyser\Checks\Check;
 
 final class Scanner
 {
-    public const VERSION = '0.2.1';
+    public const VERSION = '0.2.2';
 
     /** @var Check[] */
     private array $checks = [];
