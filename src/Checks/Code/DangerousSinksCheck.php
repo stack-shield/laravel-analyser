@@ -62,6 +62,12 @@ class DangerousSinksCheck implements Check
         $nodeFinder = new NodeFinder;
 
         foreach ($ctx->phpFiles('app') as $file) {
+            // Parsing is the slow part. A tainted argument always names one of
+            // these, so a file with none of them cannot have a finding.
+            if (! preg_match('/request|_GET|_POST/i', $ctx->fileContents($file) ?? '')) {
+                continue;
+            }
+
             $stmts = $ctx->ast($file);
             if (empty($stmts)) {
                 continue;

@@ -53,8 +53,15 @@ class FileUploadCheck implements Check
         $finder = new NodeFinder;
 
         foreach ($ctx->phpFiles('app') as $file) {
-            $stmts = $ctx->ast($file);
             $source = $ctx->fileContents($file) ?? '';
+
+            // Parsing is the slow part. Every public destination names one of
+            // these, so a file with none of them cannot have a finding.
+            if (! preg_match('/public|base_path/i', $source) || ! preg_match('/store|move/', $source)) {
+                continue;
+            }
+
+            $stmts = $ctx->ast($file);
 
             foreach ($finder->findInstanceOf($stmts, Node\Stmt\ClassMethod::class) as $method) {
                 foreach ($finder->findInstanceOf($method->stmts ?? [], Node\Expr\MethodCall::class) as $call) {
